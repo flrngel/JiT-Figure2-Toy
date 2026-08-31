@@ -151,16 +151,16 @@ def train_one(
             sqrt_ab = torch.sqrt(a_bar).clamp(min=1e-6)
             sqrt_1mab = torch.sqrt(1 - a_bar).clamp(min=1e-6)
             xt = sqrt_ab * x0 + sqrt_1mab * noise
-            v_true = sqrt_1mab * noise - sqrt_ab * x0
+            v_true = sqrt_ab * x0 - sqrt_1mab * noise
 
             pred = model(xt, t)
             if param == "ε":
                 pred = pred + torch.randn_like(pred) * 0.005
                 x0_hat = (xt - sqrt_1mab * pred) / sqrt_ab
-                v_pred = sqrt_1mab * pred - sqrt_ab * x0_hat
+                v_pred = sqrt_ab * x0_hat - sqrt_1mab * pred
             elif param == "x":
                 eps_hat = (xt - sqrt_ab * pred) / sqrt_1mab
-                v_pred = sqrt_1mab * eps_hat - sqrt_ab * pred
+                v_pred = sqrt_ab * pred - sqrt_1mab * eps_hat
             elif param == "v":
                 v_pred = pred
             else:
@@ -220,15 +220,15 @@ def compute_val_loss(model, val_x0_D, config, param, batch_size=512):
             sqrt_ab = torch.sqrt(a_bar).clamp(min=1e-6)
             sqrt_1mab = torch.sqrt(1 - a_bar).clamp(min=1e-6)
             xt = sqrt_ab * batch_x0 + sqrt_1mab * noise
-            v_true = sqrt_1mab * noise - sqrt_ab * batch_x0
+            v_true = sqrt_ab * batch_x0 - sqrt_1mab * noise
 
             pred = model(xt, batch_t)
             if param == "ε":
                 x0_hat = (xt - sqrt_1mab * pred) / sqrt_ab
-                v_pred = sqrt_1mab * pred - sqrt_ab * x0_hat
+                v_pred = sqrt_ab * x0_hat - sqrt_1mab * pred
             elif param == "x":
                 eps_hat = (xt - sqrt_ab * pred) / sqrt_1mab
-                v_pred = sqrt_1mab * eps_hat - sqrt_ab * pred
+                v_pred = sqrt_ab * pred - sqrt_1mab * eps_hat
             elif param == "v":
                 v_pred = pred
             else:
@@ -275,8 +275,8 @@ def model_to_x0_eps(model, x_t, t, param, alphas_bar):
         eps_hat = (x_t - sqrt_ab * x0_hat) / sqrt_1mab
     elif param == "v":
         v_hat = out
-        x0_hat = (x_t - v_hat) / (2 * sqrt_ab)
-        eps_hat = (x_t + v_hat) / (2 * sqrt_1mab)
+        x0_hat = (x_t + v_hat) / (2 * sqrt_ab)
+        eps_hat = (x_t - v_hat) / (2 * sqrt_1mab)
     else:
         raise ValueError(f"Unsupported param: {param}, must be 'ε'/'x'/'v'")
 
